@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="el">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DYTIKOPOLY — Θεσσαλονίκη 90s</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <strong>DYTIKOPOLY</strong><span>ΘΕΣΣΑΛΟΝΙΚΗ · 90s</span>
+      </div>
+      <div class="headright">
+        <span class="version">v0.2 · OFFLINE</span
+        ><button id="new" class="quiet">Νέα παρτίδα</button
+        ><button id="save" class="quiet" disabled>Αποθήκευση</button
+        ><button id="load" class="quiet">Φόρτωση</button
+        ><input id="file" type="file" accept=".json,application/json" hidden />
+      </div>
+    </header>
+    <main>
+      <section id="setup" class="setup">
+        <div class="intro">
+          <span class="eyebrow">ΕΠΙΤΡΑΠΕΖΙΟ · 2–6 ΠΑΙΚΤΕΣ</span>
+          <h1>Στα στέκια<br />της Θεσσαλονίκης.</h1>
+          <p>
+            Μια παρτίδα με την παρέα, στα χρόνια των κασετών, των ηλεκτρονικών
+            και της δραχμής.
+          </p>
+          <div class="setupstats">
+            <span><b>15.000</b> δρχ. στην αρχή</span
+            ><span><b>2.000</b> δρχ. στο Βαρδάρι</span>
+          </div>
+          <div class="setupform">
+            <label for="count">Παίκτες στον ίδιο υπολογιστή</label
+            ><select id="count">
+              <option>2</option>
+              <option>3</option>
+              <option>4</option>
+              <option>5</option>
+              <option>6</option>
+            </select>
+            <div id="playerset"></div>
+            <p id="setupError" class="error" role="alert"></p>
+            <button id="start" class="primary">Έναρξη παρτίδας →</button
+            ><button id="resume" class="quiet" hidden>
+              Συνέχεια τελευταίας παρτίδας
+            </button>
+          </div>
+          <p class="fine">
+            Τοπικό παιχνίδι. Χωρίς εγκατάσταση, λογαριασμό ή σύνδεση στο
+            Internet.
+          </p>
+        </div>
+        <div class="hero">
+          <img src="assets/board.webp" alt="Το ταμπλό DYTIKOPOLY" /><span
+            >4 φωτογραφίες παραμένουν σε εκκρεμότητα.</span
+          >
+        </div>
+      </section>
+      <section id="play" class="play" hidden>
+        <div class="boardcol">
+          <div class="boardbar">
+            <span id="round">Γύρος 1</span
+            ><span>Κλικ σε θέση για πληροφορίες</span
+            ><button class="quiet" id="zoom">Μεγέθυνση</button>
+          </div>
+          <div id="board" class="board">
+            <img src="assets/board.webp" alt="Ταμπλό 40 θέσεων" />
+            <div id="tiles"></div>
+            <div id="pieces"></div>
+          </div>
+          <div class="boardfoot">
+            <span>◀ Κίνηση από Βαρδάρι</span
+            ><span>15.000 δρχ. αρχικά · 2.000 δρχ. ανά πέρασμα</span>
+          </div>
+        </div>
+        <aside class="sidebar">
+          <div class="panel activepanel">
+            <div class="eyebrow">ΣΕΙΡΑ ΠΑΙΚΤΗ</div>
+            <div id="active"></div>
+            <div id="dice" class="dice"><span>–</span><span>–</span></div>
+            <div id="notice" class="notice" role="status"></div>
+            <div id="actions"></div>
+          </div>
+          <div class="panel">
+            <div class="sectionhead">
+              Παίκτες <span id="playercount"></span>
+            </div>
+            <div id="roster"></div>
+          </div>
+          <div class="panel" id="inspect">
+            <div class="sectionhead">Πληροφορίες θέσης</div>
+            <div id="detail"></div>
+          </div>
+          <details class="panel">
+            <summary>Ιστορικό παρτίδας</summary>
+            <ol id="logs"></ol>
+          </details>
+          <details class="panel">
+            <summary>Χαρτονομίσματα και κέρματα</summary>
+            <img
+              class="money"
+              src="assets/money.webp"
+              alt="Εγκεκριμένα χρήματα παιχνιδιού"
+            />
+            <p class="fine">
+              Στη v0.2 τα ποσά διαχειρίζονται ψηφιακά, χωρίς χειροκίνητα ρέστα.
+            </p>
+          </details>
+        </aside>
+      </section>
+    </main>
+    <footer>
+      <span>DYTIKOPOLY · Θεσσαλονίκη 90s</span
+      ><button class="quiet" id="rules">Κανόνες &amp; όρια v0.2</button>
+    </footer>
+    <dialog id="modal">
+      <div class="modalbody">
+        <button class="quiet close" id="close">Κλείσιμο ×</button>
+        <div id="modalcontent"></div>
+      </div>
+    </dialog>
+    <script src="data.js"></script>
+    <script src="engine.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

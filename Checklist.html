@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="el">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>DYTIKOPOLY · Δοκιμές 0.99</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #102e27;
+      color: #fff4d8;
+      font: 17px/1.5 system-ui;
+      margin: auto;
+      max-width: 760px;
+      padding: 24px 16px 70px;
+    }
+    h1 {
+      font: 900 clamp(28px, 6vw, 46px) Georgia;
+      letter-spacing: -1px;
+      margin: 6px 0;
+      color: #ffca69;
+    }
+    h2 {
+      font-size: 20px;
+      margin-top: 30px;
+    }
+    a {
+      color: #ffd47c;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      padding: 12px 0;
+      background: #102e27;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    progress {
+      flex: 1;
+      accent-color: #ffc65f;
+    }
+    article {
+      background: #fff3d4;
+      color: #142d25;
+      margin: 10px 0;
+      border-radius: 10px;
+      padding: 15px;
+      border-left: 6px solid #d59a3d;
+    }
+    label {
+      cursor: pointer;
+      display: flex;
+      gap: 12px;
+      align-items: baseline;
+      font-weight: 750;
+    }
+    input {
+      width: 20px;
+      height: 20px;
+      align-self: start;
+      accent-color: #186548;
+    }
+    article p {
+      margin: 5px 0 0 35px;
+      font-size: 16px;
+    }
+    article:has(:checked) {
+      background: #d6e8cd;
+      border-color: #4bc987;
+    }
+    code {
+      overflow-wrap: anywhere;
+      color: #943b1a;
+      font-weight: bold;
+    }
+    textarea {
+      width: 100%;
+      font: inherit;
+      padding: 12px;
+      border-radius: 8px;
+    }
+    small {
+      color: #e8c788;
+    }
+    button {
+      background: #ffcf74;
+      color: #183429;
+      font: inherit;
+      border: 0;
+      border-radius: 6px;
+      padding: 10px 14px;
+      cursor: pointer;
+    }
+  </style>
+  <small>ΘΕΣΣΑΛΟΝΙΚΗ • ’90 / 0.99</small>
+  <h1>DYTIKOPOLY</h1>
+  <a href="index.html" target="_blank">Άνοιξε το παιχνίδι σε νέα καρτέλα ↗</a>
+  <header>
+    <strong id="score"></strong
+    ><progress aria-label="Ολοκληρωμένες δοκιμές" max="16" value="0"></progress>
+  </header>
+  <h2>Α · Κάνε πρώτα μόνο τα 1–4</h2>
+  <p>
+    Αν έχεις ήδη παρτίδα, πάτησε πρώτα «Αποθήκευση» για να την κρατήσεις. Οι
+    δοκιμές αντικαθιστούν την αυτόματη αποθήκευση.
+  </p>
+  <div id="first"></div>
+  <h2>Β · Κανόνες και οικονομικά (5–9)</h2>
+  <p>
+    Οι δοκιμές 5–9 ξεκινούν ανεξάρτητα. Στο παιχνίδι πάτησε «Φόρτωση» και
+    διάλεξε το αντίστοιχο αρχείο από τον φάκελο <b>Tests</b>.
+  </p>
+  <div id="more"></div>
+  <h2>Γ · Χειρισμός και εμφάνιση (10–16)</h2>
+  <p>
+    Δοκίμασε σε ξεχωριστό φάκελο, με το δίκτυο κλειστό. Κράτησε το αρχικό σου
+    JSON χωριστά. Σημείωσε παρακάτω αν κάτι διαφέρει σε Chrome ή Edge.
+  </p>
+  <div id="extra"></div>
+  <h2><label for="notes">Τι χρειάζεται διόρθωση;</label></h2>
+  <textarea
+    id="notes"
+    rows="4"
+    placeholder="Π.χ. Windows, Chrome ή Edge, ανάλυση, αριθμός δοκιμής και τι συνέβη…"
+  ></textarea>
+  <p><button>Αποθήκευση αποτελεσμάτων σε TXT</button></p>
+  <small id="msg"
+    >Τα τικ και οι σημειώσεις μένουν σε αυτό το πρόγραμμα περιήγησης εφόσον επιτρέπεται η
+    τοπική αποθήκευση. Το TXT κρατά αντίγραφο.</small
+  >
+  <script>
+    const tests = [
+      [
+        "Μενού και πιόνια",
+        "Βάλε δύο ονόματα και διαφορετικά πιόνια. Πάτησε «Έναρξη παρτίδας». Και οι δύο ξεκινούν στο Βαρδάρι με 15.000 δρχ. ο καθένας.",
+      ],
+      [
+        "Ταμπλό και γραφικά",
+        "Σε μεγάλη οθόνη έλεγξε ότι χωρά ολόκληρο το ταμπλό δίπλα στα χειριστήρια. Αν βλέπεις «Πλήρης οθόνη», πάτησέ το και μετά επίλεξε «Σε παράθυρο». Έλεγξε ότι φαίνονται τα δύο πιόνια και οι ονομασίες. Δοκίμασε «Μεγέθυνση» και άνοιξε τα χαρτονομίσματα. Μαύρες μένουν μόνο οι φωτογραφίες 20, 24, 25 και 32.",
+      ],
+      [
+        "Αγορά και αλλαγή σειράς",
+        "Πάτησε «Φόρτωση» και άνοιξε το <code>Tests/01-buy.json</code>. Στην Πλατεία Τερψιθέας πάτησε «Αγορά» για 600 δρχ. Ο Δημήτρης μένει με 14.400 δρχ. Πάτησε «Τέλος σειράς». Παίζει η Μαρία.",
+      ],
+      [
+        "Αποθήκευση και επιστροφή",
+        "Πάτησε «Αποθήκευση». Ρίξε τα ζάρια και μετά φόρτωσε το JSON που μόλις κατέβηκε από τις Λήψεις. Πρέπει να παίζει ξανά η Μαρία πριν τη ζαριά. Ο Δημήτρης έχει ακόμη 14.400 δρχ. και την Πλατεία Τερψιθέας.",
+      ],
+      [
+        "Απόφαση · 02-card.json",
+        "Εκτέλεσε την κάρτα με το διακοσάρικο. Το υπόλοιπο γίνεται 15.200 δρχ. Με «Συνέχεια — διπλές!» ξαναπαίζει ο Δημήτρης.",
+      ],
+      [
+        "Δημοπρασία · 03-auction.json",
+        "Ο Δημήτρης δίνει 100 δρχ., η Μαρία 150 δρχ. και ο Δημήτρης πατά «Πάσο». Η Μαρία κερδίζει την πλατεία και μένει με 14.850 δρχ.",
+      ],
+      [
+        "Χτίσιμο · 04-build.json",
+        "Άνοιξε «Διαχείριση περιουσίας» και χτίσε στο Τρίγωνο Πολίχνης. Μένουν 13.300 δρχ. Το επόμενο σπίτι μπορεί να χτιστεί μόνο στην Πλατεία Τερψιθέας.",
+      ],
+      [
+        "Υποθήκη · φόρτωσε ξανά το 04-build.json",
+        "Βάλε υποθήκη στο Τρίγωνο Πολίχνης. Έχεις 14.100 δρχ. Με «Άρση» πληρώνεις 330 δρχ. και μένουν 13.770 δρχ.",
+      ],
+      [
+        "Νίκη · 05-win.json",
+        "Ο Δημήτρης χρωστά 900 δρχ. χωρίς περιουσία. Πάτησε «Δήλωση χρεοκοπίας» και επιβεβαίωσε. Κερδίζει η Μαρία.",
+      ],
+      [
+        "Διπλόκλικ σε προσφορά",
+        "Φόρτωσε <code>03-auction.json</code>. Γράψε 100 και κάνε διπλόκλικ στο «Προσφορά». Πρέπει να γράφει προσφορά 100 και σειρά της Μαρίας. Η τιμή 105 στο πεδίο είναι η επόμενη ελάχιστη προσφορά και δεν πρέπει να έχει υποβληθεί.",
+      ],
+      [
+        "Ακύρωση νέας παρτίδας",
+        "Επίλεξε μια θέση, πάτησε «Νέα παρτίδα» και δοκίμασε «Αποθήκευση» πριν ξεκινήσεις άλλη. Πάτησε «Επιστροφή στην παρτίδα». Η επιλεγμένη θέση, η σειρά και τα ποσά παραμένουν ίδια.",
+      ],
+      [
+        "Κλείσιμο και επαναφορά",
+        "Πάτησε «Αποθήκευση» πριν κλείσεις το πρόγραμμα περιήγησης. Άνοιξε πάλι το ίδιο index.html με το ίδιο προφίλ και δοκίμασε «Συνέχεια τελευταίας παρτίδας». Αν δεν υπάρχει αυτόματη αποθήκευση, φόρτωσε το JSON σου. Σημείωσε τυχόν προειδοποίηση.",
+      ],
+      [
+        "Καρτοτηλέφωνο · 06-service.json",
+        "Φόρτωσε <code>06-service.json</code> και εκτέλεσε την κάρτα. Τα ζάρια κίνησης μένουν 1 και 2. Η χωριστή ζαριά υπηρεσίας δίνει το άθροισμα επί 100. Ο Δημήτρης έχει 14.000 δρχ. μείον αυτό το ποσό. Η Μαρία έχει 13.500 συν το ίδιο ποσό.",
+      ],
+      [
+        "Μεγέθυνση και μετακίνηση",
+        "Πάτησε «Μεγέθυνση». Ξεκινά στο 200%. Δοκίμασε σύρσιμο, βέλη, + και −. Έλεγξε τα πιόνια, την «Επιλεγμένη θέση» και τις άκρες του ταμπλό. Με Esc κλείνει το παράθυρο.",
+      ],
+      [
+        "Πληκτρολόγιο",
+        "Φόρτωσε <code>04-build.json</code>. Χρησιμοποίησε Tab, Shift+Tab και Enter. Δοκίμασε επιλογή θέσης, διαχείριση περιουσίας και ανταλλαγή. Με Esc επιστρέφεις στο παιχνίδι. Το περίγραμμα εστίασης πρέπει να παραμένει ορατό.",
+      ],
+      [
+        "Έξι παίκτες και μακρύ όνομα",
+        "Ξεκίνα νέα δοκιμαστική παρτίδα με έξι διαφορετικά πιόνια. Δώσε όνομα <code>WWWWWWWWWWWWWWWWWWWWWWWWWWWW</code>. Έλεγξε ότι χωρά ολόκληρο, το ποσό διαβάζεται και η σελίδα δεν κυλά οριζόντια. Επανάλαβε με μεγέθυνση του προγράμματος περιήγησης 125%, 150% και 200%. Με Ctrl+0 επανέρχεσαι στο 100%.",
+      ],
+    ];
+    let saved = {},
+      note = document.querySelector("textarea"),
+      key = "dyti.check.099";
+    try {
+      saved = JSON.parse(localStorage.getItem(key)) || {};
+    } catch {}
+    note.value = saved.note || "";
+    tests.forEach(([title, desc], i) => {
+      let a = document.createElement("article");
+      a.innerHTML =
+        '<label><input type="checkbox">' +
+        (i + 1) +
+        ". " +
+        title +
+        "</label><p>" +
+        desc +
+        "</p>";
+      a.querySelector("input").checked = !!saved.done?.[i];
+      document
+        .getElementById(i < 4 ? "first" : i < 9 ? "more" : "extra")
+        .append(a);
+    });
+    function update() {
+      let done = Array.from(
+          document.querySelectorAll("input"),
+          (x) => x.checked,
+        ),
+        n = done.filter(Boolean).length;
+      document.querySelector("progress").value = n;
+      document.getElementById("score").textContent = n + " / " + tests.length;
+      try {
+        localStorage.setItem(key, JSON.stringify({ done, note: note.value }));
+      } catch {
+        document.getElementById("msg").textContent =
+          "Χρησιμοποίησε το TXT για να κρατήσεις τις σημειώσεις σου.";
+      }
+      return done;
+    }
+    document.querySelector("progress").max = tests.length;
+    document.oninput = update;
+    update();
+    document.querySelector("button").onclick = () => {
+      let d = update(),
+        a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob(
+          [
+            "\ufeffDYTIKOPOLY 0.99\n" +
+              tests
+                .map(([t], i) => (d[i] ? "[x] " : "[ ] ") + (i + 1) + ". " + t)
+                .join("\n") +
+              "\n\n" +
+              note.value,
+          ],
+          { type: "text/plain;charset=utf-8" },
+        ),
+      );
+      a.download = "DYTIKOPOLY-0.99-Αποτελέσματα.txt";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+  </script>
+</html>

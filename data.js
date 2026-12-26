@@ -189,4 +189,4 @@ if (typeof module !== "undefined")
   };
 
 if (typeof window !== "undefined")
-  globalThis.DYT_DATA = { BOARD, APOFASI, ENTOLI, purchasable };
+  globalThis.DYT_DATA = { BOARD, TOKENS, APOFASI, ENTOLI, purchasable };

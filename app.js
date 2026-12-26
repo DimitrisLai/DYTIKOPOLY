@@ -1,5 +1,8 @@
 "use strict";
-const $ = (id) => document.getElementById(id),
+// Render imports into a detached play area so even a failed render is reversible.
+let staging = null;
+const $ = (id) =>
+    staging ? staging.querySelector("#" + id) : document.getElementById(id),
   fmt = (n) => n.toLocaleString("el-GR") + " δρχ.",
   esc = (s) =>
     String(s).replace(
@@ -16,8 +19,81 @@ const $ = (id) => document.getElementById(id),
 const PC = ["#ffcf55", "#49cde4", "#f167a7", "#a4da71", "#f68e60", "#bd9aff"];
 const KEY = "dytikopoly.save.v01";
 let game = null,
-  selected = 1,
-  previous = null;
+  selected = 1;
+const playTemplate = $("play").cloneNode(true);
+const valid = DYT_SAVE.valid;
+let hasCache = false;
+let lastPointer = null;
+let keyboardMode = false;
+
+// Replacing a button can reset the browser click counter. Remember the
+// pointer location too, including a bid submitted by a newly rendered form.
+document.addEventListener(
+  "keydown",
+  (event) => {
+    keyboardMode = true;
+    if (event.key === "Enter" || event.key === " ") {
+      if (event.repeat && event.target.closest("button, .auctionform"))
+        event.preventDefault();
+    }
+  },
+  true,
+);
+document.addEventListener(
+  "pointerdown",
+  () => {
+    keyboardMode = false;
+  },
+  true,
+);
+document.addEventListener(
+  "input",
+  () => {
+    lastPointer = null;
+  },
+  true,
+);
+document.addEventListener(
+  "click",
+  (event) => {
+    if (!event.detail) return; // Keyboard, assistive controls and programmatic clicks.
+    const button = event.target.closest("button");
+    if (!button) return;
+    const now = event.timeStamp;
+    const near =
+      lastPointer &&
+      Math.hypot(
+        event.clientX - lastPointer.x,
+        event.clientY - lastPointer.y,
+      ) <= 10;
+    if (near && (now - lastPointer.time < 450 || event.detail > 1)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      lastPointer.time = now;
+      return;
+    }
+    lastPointer = button.closest(
+      "#actions,.asset,#agree,#start,#resume,#returnGame,#new",
+    )
+      ? { x: event.clientX, y: event.clientY, time: now }
+      : null;
+  },
+  true,
+);
+
+function focusOn(el) {
+  if (el) el.focus({ preventScroll: !keyboardMode });
+}
+function focusAction() {
+  const controls = $("actions");
+  const field = controls.querySelector(".auctionform input:not(:disabled)");
+  focusOn(
+    field ||
+      controls.querySelector("button.primary:enabled") ||
+      controls.querySelector("button:enabled"),
+  );
+  if (field && keyboardMode) field.select();
+}
 function avatar(p, i) {
   return `<img class="avatar" style="--owner:${PC[i]}" src="assets/tokens/${p.token}.webp" alt="${esc(TOKENS[p.token])}">`;
 }
@@ -81,105 +157,116 @@ function setUp() {
     $("playerset").append(row);
   }
 }
-function cache() {
-  try {
-    if (game) localStorage.setItem(KEY, JSON.stringify(game.s));
-  } catch {}
+function storageNotice(message = "") {
+  const warning = $("storageWarning");
+  warning.textContent = message;
+  warning.hidden = !message;
+  $("saveStatus").hidden = !game || !!message;
+  $("saveStatus").textContent = message ? "" : "✓ Αυτόματη αποθήκευση";
 }
-function valid(s) {
-  return (
-    s &&
-    [1, 2].includes(s.version) &&
-    s.dice?.every?.((x) => Number.isInteger(x) && x >= 0 && x <= 6) &&
-    Number.isSafeInteger(s.round) &&
-    (s.version === 1 ||
-      ([s.mort, s.credit, s.levels].every(
-        (v) => v && typeof v === "object" && !Array.isArray(v),
-      ) &&
-        Object.values(s.levels).every(
-          (n) => Number.isInteger(n) && n >= 0 && n <= 5,
-        ))) &&
-    (s.phase !== "debt" ||
-      (Number.isInteger(s.debt) && s.players[s.debt]?.cash < 0)) &&
-    (s.phase !== "auction" ||
-      (BOARD[s.auction?.id - 1] && Number.isInteger(s.auction.bid))) &&
-    (!s.queue ||
-      (Array.isArray(s.queue) &&
-        s.queue.every((i) => Number.isInteger(i) && s.players[i]))) &&
-    Array.isArray(s.players) &&
-    s.players.length >= 2 &&
-    s.players.length <= 6 &&
-    s.players.every(
-      (p) =>
-        typeof p.name === "string" &&
-        p.name.length <= 28 &&
-        Number.isInteger(p.cash) &&
-        Number.isInteger(p.pos) &&
-        p.pos >= 1 &&
-        p.pos <= 40 &&
-        Number.isInteger(p.token) &&
-        p.token >= 0 &&
-        p.token < 8 &&
-        Array.isArray(p.free),
-    ) &&
-    Number.isInteger(s.turn) &&
-    s.turn >= 0 &&
-    s.turn < s.players.length &&
-    ["roll", "buy", "card", "auction", "end", "debt", "won"].includes(
-      s.phase,
-    ) &&
-    s.owners &&
-    Array.isArray(s.logs) &&
-    s.logs.every((x) => typeof x === "string") &&
-    Array.isArray(s.dice) &&
-    s.dice.length === 2 &&
-    s.decks &&
-    ["apofasi", "entoli"].every(
-      (k) =>
-        Array.isArray(s.decks[k]) &&
-        s.decks[k].every((i) => Number.isInteger(i) && i >= 0 && i < 16),
-    ) &&
-    Object.entries(s.owners).every(
-      ([k, v]) =>
-        Number(k) >= 1 &&
-        Number(k) <= 40 &&
-        Number.isInteger(v) &&
-        v >= 0 &&
-        v < s.players.length,
-    ) &&
-    (!s.card ||
-      (["apofasi", "entoli"].includes(s.card.deck) &&
-        Number.isInteger(s.card.index) &&
-        s.card.index >= 0 &&
-        s.card.index < 16)) &&
-    (s.phase !== "card" || s.card) &&
-    (s.phase !== "auction" ||
-      (s.auction &&
-        Number.isInteger(s.auction.bidder) &&
-        s.auction.bidder >= 0 &&
-        s.auction.bidder < s.players.length &&
-        Array.isArray(s.auction.passed)))
+function unavailableStorage() {
+  storageNotice(
+    "Η αυτόματη αποθήκευση δεν λειτουργεί. Πάτησε «Αποθήκευση» για αντίγραφο JSON πριν κλείσεις το παιχνίδι.",
   );
 }
-function openState(s) {
-  if (!valid(s)) throw Error("Μη έγκυρο αρχείο παρτίδας.");
-  game = new Game(s.players);
-  game.s = { ...game.s, ...s, version: 2 };
-  previous = null;
-  selected = game.p.pos;
-  show();
+function cache() {
+  if (!game) return;
+  try {
+    const raw = JSON.stringify(game.s);
+    localStorage.setItem(KEY, raw);
+    if (localStorage.getItem(KEY) !== raw) throw Error();
+    hasCache = true;
+    storageNotice();
+  } catch {
+    unavailableStorage();
+  }
+}
+function refreshResume() {
+  $("resume").hidden = true;
+  try {
+    const raw = localStorage.getItem(KEY);
+    hasCache = raw !== null;
+    if (!hasCache) return;
+    try {
+      DYT_SAVE.prepare(JSON.parse(raw));
+      $("resume").hidden = false;
+    } catch (error) {
+      storageNotice(
+        "Δεν ανοίγει η τελευταία αυτόματη αποθήκευση. " +
+          (error instanceof SyntaxError
+            ? "Το αρχείο δεν είναι έγκυρο."
+            : error.message) +
+          " Αν έχεις αντίγραφο JSON, επίλεξε «Φόρτωση».",
+      );
+    }
+  } catch {
+    unavailableStorage();
+  }
+}
+function openState(s, confirmReplace = false) {
+  const clean = DYT_SAVE.prepare(s);
+  if (
+    confirmReplace &&
+    (game || hasCache) &&
+    !confirm(
+      "Να αντικατασταθεί η τρέχουσα παρτίδα και η αυτόματη αποθήκευση με το αρχείο;",
+    )
+  )
+    return;
+  const candidate = new Game(clean.players);
+  candidate.s = structuredClone(clean);
+  activate(candidate);
+}
+function activate(candidate) {
+  const prior = game,
+    oldSelection = selected,
+    currentView = $("play");
+  const next = playTemplate.cloneNode(true);
+  try {
+    staging = next;
+    game = candidate;
+    selected = candidate.p.pos;
+    render();
+    $("zoom").onclick = zoomBoard;
+    $("screen").onclick = toggleScreen;
+    next.hidden = false;
+    currentView.replaceWith(next);
+  } catch (e) {
+    game = prior;
+    selected = oldSelection;
+    throw e;
+  } finally {
+    staging = null;
+  }
+  refreshScreenButton();
+  $("setup").hidden = true;
+  $("returnPanel").hidden = true;
+  $("new").disabled = false;
+  $("save").disabled = false;
+  cache();
+  window.scrollTo(0, 0);
+  focusAction();
 }
 function show() {
-  $("setup").hidden = true;
-  $("play").hidden = false;
-  $("save").disabled = false;
-  render();
+  activate(game);
 }
 function act(fn) {
-  previous = JSON.stringify(game.s);
-  fn();
-  selected = game.p.pos;
-  render();
+  const previous = structuredClone(game.s),
+    oldSelection = selected;
+  try {
+    fn();
+    selected = game.p.pos;
+    DYT_SAVE.prepare(game.s);
+    render();
+  } catch (e) {
+    game.s = previous;
+    selected = oldSelection;
+    render();
+    alert("Η ενέργεια ακυρώθηκε. " + e.message);
+    return;
+  }
+  cache();
+  if (!$("modal").open) focusAction();
 }
 function makeBtn(label, handler, primary = false, disabled = false) {
   let b = document.createElement("button");
@@ -205,6 +292,14 @@ function render() {
         `<span aria-label="${x}">${["–", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"][x] || "–"}</span>`,
     )
     .join("");
+  const service = $("utilityRoll");
+  service.hidden = !s.utilityDice;
+  service.textContent = "";
+  if (s.utilityDice) {
+    const [a, b] = s.utilityDice;
+    service.textContent =
+      "Ζαριά υπηρεσίας · (" + a + " + " + b + ") × 100 = " + fmt((a + b) * 100);
+  }
   $("notice").textContent = s.notice;
   $("actions").replaceChildren();
   if (s.phase === "roll") {
@@ -261,7 +356,7 @@ function render() {
     let form = document.createElement("form");
     form.className = "auctionform";
     let min = a.bid + 5;
-    form.innerHTML = `<input aria-label="Ποσό προσφοράς" type="number" step="5" min="${min}" max="${b.cash}" value="${min}" required><button type="submit" ${b.cash < min ? "disabled" : ""}>Προσφορά</button>`;
+    form.innerHTML = `<input aria-label="Ποσό προσφοράς" type="number" step="5" min="${min}" max="${b.cash}" value="${min}" ${b.cash < min ? "disabled" : ""} required><button type="submit" ${b.cash < min ? "disabled" : ""}>Προσφορά</button>`;
     form.onsubmit = (e) => {
       e.preventDefault();
       act(() => game.bid(Number(form.querySelector("input").value)));
@@ -294,7 +389,6 @@ function render() {
   $("logs").innerHTML = s.logs.map((l) => `<li>${esc(l)}</li>`).join("");
   renderBoard();
   detail();
-  cache();
 }
 function renderBoard() {
   const s = game.s;
@@ -317,10 +411,25 @@ function renderBoard() {
             ? "Ξ"
             : "⌂" + s.levels[t.id]) +
         "</em>";
+    b.setAttribute("aria-pressed", String(selected === t.id));
     b.onclick = () => {
       selected = t.id;
-      renderBoard();
+      const prev = $("tiles").querySelector(".selected");
+      prev?.classList.remove("selected");
+      prev?.setAttribute("aria-pressed", "false");
+      b.classList.add("selected");
+      b.setAttribute("aria-pressed", "true");
       detail();
+    };
+    b.onkeydown = (event) => {
+      const delta = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[
+        event.key
+      ];
+      if (!delta) return;
+      event.preventDefault();
+      $("tiles").children[
+        (t.id - 1 + delta + BOARD.length) % BOARD.length
+      ].focus();
     };
     $("tiles").append(b);
   }
@@ -380,27 +489,25 @@ function detail() {
   $("detail").innerHTML = h;
 }
 function newGame() {
-  if (
-    game &&
-    !confirm(
-      "Νέα παρτίδα; Η τρέχουσα κατάσταση θα αντικατασταθεί όταν ξεκινήσεις.",
-    )
-  )
-    return;
-  game = null;
-  previous = null;
+  if (!game || !$("setup").hidden) return;
+  $("new").disabled = true;
   $("play").hidden = true;
   $("setup").hidden = false;
-  $("save").disabled = true;
-  refreshResume();
+  $("setupError").textContent = "";
+  $("resume").hidden = true;
+  $("returnPanel").hidden = false;
+  window.scrollTo(0, 0);
+  focusOn($("returnGame"));
 }
-function refreshResume() {
-  try {
-    $("resume").hidden = !valid(JSON.parse(localStorage.getItem(KEY)));
-  } catch {
-    $("resume").hidden = true;
-  }
-}
+$("returnGame").onclick = () => {
+  if (!game) return;
+  $("setup").hidden = true;
+  $("play").hidden = false;
+  $("returnPanel").hidden = true;
+  $("new").disabled = false;
+  window.scrollTo(0, 0);
+  focusAction();
+};
 $("count").onchange = setUp;
 $("start").onclick = () => {
   let ps = [...$("playerset").children].map((r) => ({
@@ -416,15 +523,28 @@ $("start").onclick = () => {
     return;
   }
   $("setupError").textContent = "";
-  game = new Game(ps);
-  previous = null;
-  selected = 1;
-  show();
+  if (
+    (game || hasCache) &&
+    !confirm(
+      "Να ξεκινήσει νέα παρτίδα; Θα αντικατασταθεί η προηγούμενη. Αν χρειάζεσαι αντίγραφο, πάτησε Ακύρωση και μετά «Αποθήκευση» στην παρτίδα σου.",
+    )
+  )
+    return;
+  try {
+    activate(new Game(ps));
+  } catch (e) {
+    $("setupError").textContent = "Η έναρξη απέτυχε. " + e.message;
+  }
 };
 $("new").onclick = newGame;
 $("resume").onclick = () => {
   try {
-    openState(JSON.parse(localStorage.getItem(KEY)));
+    const raw = localStorage.getItem(KEY);
+    if (raw === null) {
+      refreshResume();
+      return;
+    }
+    openState(JSON.parse(raw));
   } catch (e) {
     alert(e.message);
   }
@@ -444,25 +564,171 @@ $("load").onclick = () => $("file").click();
 $("file").onchange = async () => {
   try {
     if ($("file").files[0]) {
-      if (game && !confirm("Αντικατάσταση της τρέχουσας παρτίδας;")) return;
-      openState(JSON.parse(await $("file").files[0].text()));
+      const file = $("file").files[0];
+      if (file.size > 2 * 1024 * 1024)
+        throw Error("Το αρχείο υπερβαίνει τα 2 MB.");
+      openState(JSON.parse(await file.text()), true);
     }
   } catch (e) {
-    alert("Αποτυχία φόρτωσης: " + e.message);
+    alert(
+      "Αποτυχία φόρτωσης. " +
+        (e instanceof SyntaxError ? "Μη έγκυρο αρχείο JSON." : e.message) +
+        " Η παρτίδα σου δεν άλλαξε.",
+    );
   } finally {
     $("file").value = "";
   }
 };
-$("zoom").onclick = () => {
-  $("modalcontent").innerHTML =
-    '<h2>Ταμπλό</h2><img class="zoomimg" src="assets/board.webp" alt="Ταμπλό υψηλής ανάλυσης">';
-  $("modal").showModal();
-};
+let opener = null;
+function openDialog() {
+  const dialog = $("modal");
+  $("modalcontent").querySelector("h2").id = "modalHeading";
+  if (dialog.open) return;
+  opener = document.activeElement;
+  dialog.showModal();
+  dialog.scrollTop = 0;
+}
+$("modal").addEventListener("close", () => {
+  if ($("modal").open) return;
+  $("modal").classList.remove("wide");
+  $("modalcontent").replaceChildren();
+  if (opener?.isConnected && !opener.disabled && opener !== document.body)
+    focusOn(opener);
+  else if (!$("play").hidden) focusAction();
+  else focusOn($("rules"));
+  opener = null;
+});
+function refreshScreenButton() {
+  const button = $("screen");
+  if (!button) return;
+  button.hidden = !document.fullscreenEnabled;
+  button.textContent = document.fullscreenElement ? "Σε παράθυρο" : "Πλήρης οθόνη";
+}
+async function toggleScreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    alert("Η πλήρης οθόνη δεν είναι διαθέσιμη. Σε υπολογιστή δοκίμασε το πλήκτρο F11.");
+  }
+  refreshScreenButton();
+}
+document.addEventListener("fullscreenchange", refreshScreenButton);
+
+function community() {
+  const issues = "https://github.com/DimitrisLai/DYTIKOPOLY/issues/new?template=";
+  $("modalcontent").innerHTML = `
+    <h2>Η Θεσσαλονίκη του ’90 στο ταμπλό</h2>
+    <p>Η έκδοση 0.99 παίζεται από την αρχή έως τη νίκη. Για την 1.0 μάς λείπουν τέσσερις φωτογραφίες. Οι αντίστοιχες θέσεις λειτουργούν κανονικά.</p>
+    <ul class="missing">${[20, 24, 25, 32].map(id =>
+      `<li><b>${id}</b> ${esc(BOARD[id - 1].name)}</li>`).join("")}</ul>
+    <p>Αναζητούμε μόνο φωτογραφίες τραβηγμένες από το <strong>1990 έως και το 1999</strong>. Γράψε πού και περίπου πότε τραβήχτηκαν. Στείλε δική σου φωτογραφία ή μία για την οποία έχεις άδεια δημοσίευσης στο παιχνίδι.</p>
+    <p><a href="${issues}fotografia.yml" target="_blank" rel="noopener noreferrer">Πρότεινε φωτογραφία στο GitHub ↗</a></p>
+    <h3>Κάτι δεν λειτούργησε;</h3>
+    <p>Πες μας τι έκανες, τι περίμενες και τι συνέβη. Γράψε επίσης πόσοι παίζατε και ποιο πρόγραμμα περιήγησης χρησιμοποιούσες.</p>
+    <p><a href="${issues}provlima.yml" target="_blank" rel="noopener noreferrer">Ανάφερε πρόβλημα στο GitHub ↗</a></p>
+    <p class="fine">Οι δύο σύνδεσμοι χρειάζονται σύνδεση στο διαδίκτυο. Οι αναρτήσεις είναι δημόσιες. Απόφυγε προσωπικά στοιχεία. Το παιχνίδι δεν στέλνει τίποτα αυτόματα.</p>`;
+  openDialog();
+}
+$("feedback").onclick = community;
+$("photoInfo").onclick = community;
+
+function zoomBoard() {
+  const d = $("modal"),
+    m = $("modalcontent");
+  d.classList.add("wide");
+  m.innerHTML = `
+    <h2>Ταμπλό</h2>
+    <div class="zoomtools">
+      <button id="zoomOut" aria-label="Σμίκρυνση">−</button>
+      <output id="scale"></output>
+      <button id="zoomIn" aria-label="Μεγαλύτερη κλίμακα">+</button>
+      <button id="zoomHere">Επιλεγμένη θέση</button>
+      <span id="zoomHint">Σύρε το ταμπλό ή χρησιμοποίησε τα βέλη και τα πλήκτρα + και −.</span>
+    </div>
+    <div tabindex="0" role="region" aria-label="Μεγεθυμένο ταμπλό" aria-describedby="zoomHint" id="pan">
+      <div id="map"><img class="zoomimg" src="assets/board.webp" alt="Ταμπλό υψηλής ανάλυσης" draggable="false"></div>
+    </div>`;
+  const pane = $("pan"),
+    map = $("map");
+  // Same positions as the live board, without duplicate ids or interactive tiles.
+  for (const item of document.querySelectorAll("#tiles .tile,#pieces .piece")) {
+    const overlay = document.createElement("div");
+    overlay.className = item.className;
+    overlay.style.cssText = item.style.cssText;
+    overlay.setAttribute("aria-hidden", "true");
+    for (const child of item.children) overlay.append(child.cloneNode(true));
+    map.append(overlay);
+  }
+  openDialog();
+  const base = $("board").getBoundingClientRect().width;
+  let scale = 2;
+  const tile = coords(selected);
+  function centre(
+    x = tile.x / 100 + tile.w / 200,
+    y = tile.y / 100 + tile.h / 200,
+  ) {
+    pane.scrollTo(
+      x * map.clientWidth - pane.clientWidth / 2,
+      y * map.clientHeight - pane.clientHeight / 2,
+    );
+  }
+  function resizeBy(delta) {
+    const x = (pane.scrollLeft + pane.clientWidth / 2) / map.clientWidth;
+    const y = (pane.scrollTop + pane.clientHeight / 2) / map.clientHeight;
+    scale = Math.max(1.25, Math.min(6, scale + delta));
+    map.style.width = Math.round(base * scale) + "px";
+    $("scale").textContent = Math.round(100 * scale) + "%";
+    $("zoomIn").disabled = scale >= 6;
+    $("zoomOut").disabled = scale <= 1.25;
+    if (delta) centre(x, y);
+    else centre();
+    if (document.activeElement === document.body) focusOn(pane);
+  }
+  $("zoomIn").onclick = () => resizeBy(0.25);
+  $("zoomOut").onclick = () => resizeBy(-0.25);
+  $("zoomHere").onclick = () => {
+    centre();
+    focusOn(pane);
+  };
+  pane.onkeydown = (event) => {
+    const vectors = {
+      ArrowLeft: [-90, 0],
+      ArrowRight: [90, 0],
+      ArrowUp: [0, -90],
+      ArrowDown: [0, 90],
+    };
+    if (vectors[event.key]) pane.scrollBy(...vectors[event.key]);
+    else if (
+      !event.ctrlKey &&
+      !event.metaKey &&
+      ["+", "=", "-"].includes(event.key)
+    )
+      resizeBy(event.key === "-" ? -0.25 : 0.25);
+    else return;
+    event.preventDefault();
+  };
+  let drag = null;
+  map.onpointerdown = (e) => {
+    if (e.button !== 0 || e.pointerType === "touch") return;
+    focusOn(pane);
+    map.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX + pane.scrollLeft, y: e.clientY + pane.scrollTop };
+  };
+  map.onpointermove = (e) => {
+    if (drag) pane.scrollTo(drag.x - e.clientX, drag.y - e.clientY);
+  };
+  map.onlostpointercapture = () => {
+    drag = null;
+  };
+  resizeBy(0);
+  focusOn(pane);
+}
 $("close").onclick = () => $("modal").close();
 $("rules").onclick = () => {
   $("modalcontent").innerHTML =
-    "<h2>Κανόνες &amp; όρια v0.2</h2><p>2–6 παίκτες στον ίδιο υπολογιστή. Αρχικό κεφάλαιο 15.000 δρχ., πέρασμα από Βαρδάρι 2.000 δρχ. Με διπλές ξαναρίχνεις, με τρεις συνεχόμενες διπλές πηγαίνεις φυλακή.</p><p>Η αγορά, η δημοπρασία, τα βασικά ενοίκια, τα πρόστιμα, οι 32 κάρτες και η φυλακή εφαρμόζονται αυτόματα. Το βασικό ενοίκιο διπλασιάζεται όταν κατέχεις όλη τη χρωματική ομάδα. Το πάσο στη δημοπρασία είναι οριστικό για τη συγκεκριμένη δημοπρασία.</p><p>Με πλήρη ομάδα χωρίς υποθήκες χτίζεις ομοιόμορφα έως τέσσερα σπίτια και μετά ξενοδοχείο. Πώληση στη μισή τιμή. Η τράπεζα διαθέτει 32 σπίτια και 12 ξενοδοχεία.</p><p>Η υποθήκη αποδίδει τη μισή τιμή αγοράς και σταματά το ενοίκιο. Η άρση κοστίζει 10% επιπλέον. Ανταλλάσσετε έναν τίτλο ανά πλευρά με προαιρετικά χρήματα, χωρίς υποθήκη ή κτίσματα στην ομάδα.</p><p>Σε χρέος πούλησε κτίσματα ή βάλε υποθήκες. Αν εξαντληθούν οι επιλογές, δήλωσε χρεοκοπία. Οι τίτλοι περνούν στον πιστωτή με τις υποθήκες τους ή επιστρέφουν στην τράπεζα. Κερδίζει όποιος απομείνει.</p><p>Οι τέσσερις φωτογραφίες παραμένουν μαύρες. Η έκδοση είναι προσωπική δοκιμή, όχι δημόσια διανομή.</p>";
-  $("modal").showModal();
+    "<h2>Κανόνες &amp; όρια</h2><p>2–6 παίκτες στον ίδιο υπολογιστή. Αρχικό κεφάλαιο 15.000 δρχ., πέρασμα από Βαρδάρι 2.000 δρχ. Με διπλές ξαναρίχνεις, με τρεις συνεχόμενες διπλές πηγαίνεις φυλακή. Οι διπλές που σε βγάζουν από τη φυλακή δεν δίνουν νέα ζαριά.</p><p>Η αγορά, η δημοπρασία, τα βασικά ενοίκια, τα πρόστιμα, οι 32 κάρτες και η φυλακή εφαρμόζονται αυτόματα. Το βασικό ενοίκιο διπλασιάζεται όταν κατέχεις όλη τη χρωματική ομάδα, ακόμη κι αν άλλος τίτλος της ομάδας είναι υποθηκευμένος. Στις γραμμές και τις υπηρεσίες μετρούν όλοι οι τίτλοι σου. Το πάσο στη δημοπρασία είναι οριστικό για τη συγκεκριμένη δημοπρασία.</p><p>Με πλήρη ομάδα χωρίς υποθήκες χτίζεις ομοιόμορφα έως τέσσερα σπίτια και μετά ξενοδοχείο. Πώληση στη μισή τιμή. Η τράπεζα διαθέτει 32 σπίτια και 12 ξενοδοχεία.</p><p>Η υποθήκη αποδίδει τη μισή τιμή αγοράς και σταματά το ενοίκιο. Η άρση κοστίζει 10% επιπλέον. Ανταλλάσσετε έναν τίτλο ανά πλευρά με προαιρετικά χρήματα, χωρίς υποθήκη ή κτίσματα στην ομάδα.</p><p>Σε χρέος πούλησε κτίσματα ή βάλε υποθήκες. Αν εξαντληθούν οι επιλογές, δήλωσε χρεοκοπία. Οι τίτλοι περνούν στον πιστωτή με τις υποθήκες τους ή επιστρέφουν στην τράπεζα. Κερδίζει όποιος απομείνει.</p><p>Αν δεν υπάρχουν αρκετά σπίτια για πώληση ξενοδοχείου, μπορείς να εκποιήσεις όλα τα κτίσματα της ομάδας. Αν οφείλεις σε όλους, πληρώνεις με τη σειρά της λίστας παικτών μέχρι να εξοφλήσεις ή να χρεοκοπήσεις. Ανταλλαγές γίνονται πριν τη ζαριά ή στο τέλος της σειράς.</p><p>Στην έκδοση 0.99 οι θέσεις 20, 24, 25 και 32 λειτουργούν κανονικά. Για την 1.0 αναζητούμε τις φωτογραφίες τους από το 1990 έως και το 1999. Δες «Σχόλια και φωτογραφίες».</p>";
+  openDialog();
 };
 setUp();
 refreshResume();
@@ -511,6 +777,8 @@ function portfolio() {
     r.innerHTML = "<b>" + t.name + "</b> · " + statusText(t.id) + "<br>";
     for (const [key, value] of Object.entries(game.options(t.id))) {
       let b = document.createElement("button");
+      b.dataset.property = t.id;
+      b.dataset.action = key;
       b.textContent = labels[key] + " " + (value > 0 ? "+" : "") + fmt(value);
       b.onclick = () => {
         if (key === "clear" && !confirm(labels[key] + ";")) return;
@@ -527,6 +795,14 @@ function portfolio() {
         else {
           portfolio();
           $("modal").scrollTop = scroll;
+          const preferred =
+            m.querySelector(
+              `[data-property="${t.id}"][data-action="${key}"]`,
+            ) ||
+            m.querySelector(`[data-property="${t.id}"]`) ||
+            m.querySelector("button") ||
+            $("close");
+          focusOn(preferred);
         }
       };
       r.append(b);
@@ -538,7 +814,7 @@ function portfolio() {
     !titles.some((t) => Object.keys(game.options(t.id)).length)
   )
     m.innerHTML += "<p>Κλείσε το παράθυρο για να δηλώσεις χρεοκοπία.</p>";
-  if (!$("modal").open) $("modal").showModal();
+  openDialog();
 }
 function exchange() {
   const s = game.s,
@@ -552,7 +828,7 @@ function exchange() {
   m.innerHTML =
     "<h2>Ανταλλαγή · " +
     esc(game.p.name) +
-    '</h2><div class="deal">Με ποιον<select id="partner">' +
+    '</h2><div class="deal"><label for="partner">Με ποιον</label><select id="partner">' +
     s.players
       .map((p, i) =>
         p.out || i === s.turn
@@ -560,9 +836,9 @@ function exchange() {
           : '<option value="' + i + '">' + esc(p.name) + "</option>",
       )
       .join("") +
-    '</select>Δίνεις<select id="give">' +
+    '</select><label for="give">Δίνεις</label><select id="give">' +
     opts(s.turn) +
-    '</select>Παίρνεις<select id="take"></select><select id="side"><option value="1">Πληρώνεις</option><option value="-1">Εισπράττεις</option></select><input aria-label="Δραχμές" type="number" min="0" step="5" id="amount" value="0"><button class="primary" id="agree">Έγκριση και από τους δύο</button></div>';
+    '</select><label for="take">Παίρνεις</label><select id="take"></select><label for="side">Χρήματα</label><select id="side"><option value="1">Πληρώνεις</option><option value="-1">Εισπράττεις</option></select><label for="amount">Ποσό σε δραχμές</label><input type="number" min="0" step="5" id="amount" value="0"><button class="primary" id="agree">Έγκριση και από τους δύο</button></div>';
   $("partner").onchange = () =>
     ($("take").innerHTML = opts(+$("partner").value));
   $("partner").onchange();
@@ -587,5 +863,5 @@ function exchange() {
       $("modal").close();
     }
   };
-  $("modal").showModal();
+  openDialog();
 }

@@ -216,6 +216,13 @@
         return;
       const j = s.credit[i],
         q = s.players[j];
+      if (
+        !p ||
+        p.out ||
+        p.cash >= 0 ||
+        (j !== null && (!Number.isInteger(j) || !q || q.out || j === i))
+      )
+        return;
       if (q) {
         q.cash += p.cash;
         q.free.push(...p.free);
@@ -228,7 +235,10 @@
             delete s.mort[k];
           }
         }
-      if (i === s.turn) s.queue = [];
+      if (i === s.turn) {
+        s.queue = [];
+        delete s.utilityDice;
+      }
       p.out = true;
       p.free = [];
       p.cash = 0;
@@ -337,6 +347,7 @@
       if (opts.utility) {
         let d = this.dice();
         sum = d[0] + d[1];
+        this.s.utilityDice = d.slice();
         this.log(`Νέα ζαριά υπηρεσίας: ${d.join(" + ")}.`);
         return sum * 100;
       }
@@ -427,15 +438,29 @@
       }
       this.checkDebt();
     }
+    availableTitle() {
+      const t = this.tile;
+      return (
+        !!t &&
+        !this.p.out &&
+        purchasable(t) &&
+        !Object.hasOwn(this.s.owners, t.id)
+      );
+    }
     buy() {
-      if (this.s.phase !== "buy" || this.p.cash < this.tile.price) return;
+      if (
+        this.s.phase !== "buy" ||
+        !this.availableTitle() ||
+        this.p.cash < this.tile.price
+      )
+        return;
       this.s.owners[this.tile.id] = this.s.turn;
       this.p.cash -= this.tile.price;
       this.log(`${this.p.name} αγόρασε: ${this.tile.name}.`);
       this.s.phase = "end";
     }
     auction() {
-      if (this.s.phase !== "buy") return;
+      if (this.s.phase !== "buy" || !this.availableTitle()) return;
       this.s.auction = {
         id: this.tile.id,
         bid: 0,
@@ -445,12 +470,40 @@
       };
       this.s.phase = "auction";
     }
+    auctionReady() {
+      const s = this.s,
+        a = s.auction;
+      const active = (i) =>
+        Number.isInteger(i) && s.players[i] && !s.players[i].out;
+      if (
+        s.phase !== "auction" ||
+        !a ||
+        !this.availableTitle() ||
+        a.id !== this.tile.id ||
+        !active(a.bidder) ||
+        !Array.isArray(a.passed) ||
+        a.passed.includes(a.bidder) ||
+        !a.passed.every(active) ||
+        new Set(a.passed).size !== a.passed.length
+      )
+        return false;
+      if (a.leader === null) return a.bid === 0;
+      return (
+        active(a.leader) &&
+        a.leader !== a.bidder &&
+        !a.passed.includes(a.leader) &&
+        Number.isSafeInteger(a.bid) &&
+        a.bid > 0 &&
+        a.bid % 5 === 0 &&
+        a.bid <= s.players[a.leader].cash
+      );
+    }
     bid(amount) {
-      if (this.s.phase !== "auction") return;
+      if (!this.auctionReady()) return;
       let a = this.s.auction,
         p = this.s.players[a.bidder];
       if (
-        !Number.isInteger(amount) ||
+        !Number.isSafeInteger(amount) ||
         amount <= a.bid ||
         amount % 5 ||
         amount > p.cash
@@ -462,7 +515,7 @@
       this.auctionNext();
     }
     pass() {
-      if (this.s.phase !== "auction") return;
+      if (!this.auctionReady()) return;
       let a = this.s.auction;
       a.passed.push(a.bidder);
       this.auctionNext();
@@ -497,6 +550,7 @@
     }
     end() {
       if (this.s.phase !== "end") return;
+      delete this.s.utilityDice;
       if (this.s.extra && !this.p.jail && !this.p.out) {
         this.s.extra = false;
         this.s.phase = "roll";

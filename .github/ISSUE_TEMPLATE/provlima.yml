@@ -1,0 +1,39 @@
+name: Αναφορά προβλήματος
+description: Πες μας τι συνέβη στην παρτίδα σου για να το δοκιμάσουμε κι εμείς.
+title: "[Πρόβλημα] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ευχαριστούμε που δοκίμασες το DYTIKOPOLY. Η αναφορά θα είναι δημόσια. Απόφυγε πραγματικά ονόματα και προσωπικά στοιχεία. Ένα στιγμιότυπο με κρυμμένα στοιχεία μπορεί να βοηθήσει.
+  - type: input
+    id: version
+    attributes:
+      label: Έκδοση παιχνιδιού
+      value: "0.99"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Λειτουργικό σύστημα και πρόγραμμα περιήγησης
+      placeholder: "π.χ. Windows 11, Chrome, οθόνη 1366 × 768"
+  - type: input
+    id: players
+    attributes:
+      label: Αριθμός παικτών και σημείο της παρτίδας
+      placeholder: "π.χ. τρεις παίκτες, δημοπρασία μετά από διπλές"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Τι έκανες λίγο πριν εμφανιστεί το πρόβλημα;
+      description: Γράψε τα βήματα με τη σειρά και αν η παρτίδα ξεκίνησε από αποθήκευση.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Τι περίμενες και τι έγινε τελικά;
+      description: Αν εμφανίστηκε μήνυμα, γράψε το κείμενό του.
+    validations:
+      required: true

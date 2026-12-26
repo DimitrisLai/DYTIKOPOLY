@@ -5,7 +5,7 @@ let n = 0;
 function test(name, fn) {
   fn();
   n++;
-  console.log("PASS " + name);
+  console.log("ΕΠΙΤΥΧΙΑ · " + name);
 }
 const fresh = () =>
   new Game(
@@ -250,4 +250,4 @@ test("50 παρτίδες 2–6 παικτών μέχρι τη νίκη", () => 
     assert.equal(s.players.filter((p) => !p.out).length, 1);
   }
 });
-console.log(n + " tests passed");
+console.log("Πέρασαν και οι " + n + " έλεγχοι.");

@@ -195,7 +195,7 @@ select {
 }
 .play {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
@@ -219,8 +219,7 @@ select {
 }
 .board {
   position: relative;
-  width: min(100%, calc(100vh - 155px));
-  min-width: min(100%, 500px);
+  width: 100%;
   margin: auto;
   aspect-ratio: 1;
   border-radius: 4px;
@@ -494,12 +493,6 @@ dialog::backdrop {
 .modalbody li {
   line-height: 1.55;
 }
-.zoomimg {
-  width: min(85vw, 85vh);
-  max-width: 100%;
-  display: block;
-  clear: both;
-}
 .auctionform {
   display: flex;
   gap: 6px;
@@ -548,9 +541,7 @@ dialog::backdrop {
   .boardbar {
     font-size: 11px;
   }
-  .headright .version {
-    display: none;
-  }
+
 }
 @media (max-width: 480px) {
   .sidebar {
@@ -616,4 +607,390 @@ dialog::backdrop {
 }
 #modalcontent {
   overflow-wrap: anywhere;
+}
+
+/* Storage feedback, recovery and responsive player names */
+#saveStatus {
+  font-size: 12px;
+  color: #b5ddbe;
+}
+#storageWarning {
+  color: #ffe2ae;
+  background: #442d17;
+  border-bottom: 1px solid #986d39;
+  text-align: center;
+  font-size: 14px;
+  padding: 10px 20px;
+  font-weight: 650;
+  position: sticky;
+  top: 0;
+  z-index: 12;
+}
+#returnPanel {
+  border: 1px solid #967642;
+  border-radius: 9px;
+  background: #24372c;
+  padding: 12px;
+}
+#returnPanel p {
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+#returnGame {
+  width: 100%;
+}
+#utilityRoll {
+  border-left: 3px solid var(--gold);
+  color: #ffdd96;
+  background: #24392e;
+  padding: 8px;
+  margin: 8px 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+#active,
+.activewho > div,
+.sidebar,
+.sidebar > *,
+.panel,
+.activepanel,
+#actions,
+.setup > *,
+.datarow > span,
+.deal > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.activewho > div:first-of-type {
+  flex: 1;
+}
+.avatar {
+  flex: none;
+}
+.balance {
+  flex-shrink: 0;
+  max-width: 52%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.auctionform {
+  min-width: 0;
+}
+.auctionform input {
+  flex: 1 1 0%;
+}
+.tile:focus-visible {
+  outline: 3px solid #fff;
+  box-shadow: inset 0 0 0 4px #055846;
+  outline-offset: 0;
+}
+#detail,
+#logs,
+.notice,
+.asset {
+  overflow-wrap: anywhere;
+}
+.deal label {
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 650;
+}
+.deal select {
+  width: 100%;
+}
+.modalbody h2 {
+  margin-top: 5px;
+  font-size: 21px;
+}
+#modalcontent > h2 {
+  padding-right: 6px;
+}
+dialog:not(.wide) {
+  width: min(610px, 94vw);
+}
+.modalbody {
+  min-width: 0;
+}
+dialog.wide {
+  max-width: 97vw;
+  width: 97vw;
+  height: 95vh;
+  max-height: 95vh;
+  height: 95dvh;
+  max-height: 95dvh;
+  overflow: hidden;
+}
+.wide .modalbody {
+  height: 100%;
+  padding: 12px;
+  position: relative;
+}
+.wide #close {
+  position: absolute;
+  top: 11px;
+  right: 12px;
+}
+.wide #modalcontent {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.wide h2 {
+  margin: 0 100px 0 0;
+  min-height: 34px;
+}
+.zoomtools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0 10px;
+}
+.zoomtools button {
+  font-size: 14px;
+  padding: 7px 10px;
+}
+#zoomIn,
+#zoomOut {
+  font-size: 20px;
+  line-height: 1;
+  min-width: 36px;
+}
+#scale {
+  width: 51px;
+  text-align: center;
+  color: var(--gold);
+  font-weight: 700;
+}
+#zoomHint {
+  color: var(--muted);
+  font-size: 13px;
+  flex: 1 1 300px;
+}
+#pan {
+  background: #0e1a15;
+  overflow: auto;
+  flex: 1;
+  overscroll-behavior: contain;
+  border-radius: 4px;
+  position: relative;
+}
+#pan:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+#map {
+  position: relative;
+  cursor: grab;
+  user-select: none;
+  aspect-ratio: 1;
+  margin: auto;
+  isolation: isolate;
+}
+#map:active {
+  cursor: grabbing;
+}
+#map > * {
+  pointer-events: none;
+}
+.zoomimg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#map .owned {
+  border-width: 5px;
+}
+#map .badge {
+  font-size: clamp(13px, 1vw, 22px);
+}
+@media (max-width: 850px) {
+  header {
+    flex-wrap: wrap;
+  }
+  #saveStatus {
+    font-size: 11px;
+  }
+  .sidebar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .setup,
+  .play {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 540px) {
+  .sidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header {
+    gap: 8px;
+  }
+  .headright {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #saveStatus {
+    order: 4;
+    flex-basis: 100%;
+  }
+  .modalbody {
+    padding: 13px;
+  }
+  .modalbody h2 {
+    font-size: 18px;
+  }
+  .wide .modalbody {
+    padding: 9px;
+  }
+  .zoomtools {
+    gap: 5px;
+  }
+  .zoomtools button {
+    font-size: 12px;
+  }
+  #zoomHint {
+    line-height: 1.2;
+    font-size: 11px;
+  }
+
+  .boardfoot {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .setupstats {
+    flex-wrap: wrap;
+  }
+  .asset {
+    padding: 9px;
+  }
+  .asset button {
+    max-width: 100%;
+  }
+  #storageWarning {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .activewho .balance {
+    font-size: 14px;
+  }
+}
+
+/* Η εικόνα, οι 40 ενεργές θέσεις και τα πιόνια έχουν το ίδιο τετράγωνο. */
+.boardtools {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.boardbar { flex-wrap: wrap; }
+#round { color: var(--gold); font-weight: 750; font-size: 14px; }
+footer { gap: 8px; flex-wrap: wrap; }
+.linklike, #modalcontent a {
+  font: inherit;
+  font-weight: 650;
+  padding: 0;
+  color: var(--gold);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#modalcontent a:hover, .linklike:hover { color: var(--cream); }
+#modalcontent h3 { margin: 22px 0 0; color: var(--gold); }
+.missing {
+  display: grid;
+  padding: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  list-style: none;
+}
+.missing li { background: #11201a; padding: 7px 10px; border-radius: 6px; }
+.missing b { color: var(--gold); margin-right: 5px; }
+.hero span {font-size: 14px; line-height: 1.6;}
+@media (min-width: 851px) {
+  /* Στην παρτίδα τα χειριστήρια μπαίνουν δεξιά, ώστε να αξιοποιείται το ύψος. */
+  body:has(#play:not([hidden])) {
+    --edge: 10px;
+    --side: clamp(310px, 30vw, 430px);
+    --gutter: clamp(12px, 1.15vw, 24px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--side);
+    grid-template-rows: max-content max-content max-content 1fr auto;
+    column-gap: var(--gutter);
+    align-items: start;
+    max-width: calc(100vh + var(--side) + var(--gutter));
+    max-width: calc(100dvh + var(--side) + var(--gutter));
+    margin: 0 auto;
+    padding: var(--edge);
+  }
+  body:has(#play:not([hidden])) main, #play:not([hidden]) { display: contents; }
+  .boardcol {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    top: var(--edge);
+  }
+  .boardfoot { display: none; }
+  body:has(#play:not([hidden])) header {
+    grid-area: 1 / 2;
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 8px 5px;
+    padding: 4px 0 10px;
+    background: transparent;
+  }
+  body:has(#play:not([hidden])) .brand { grid-area: 1 / 1 / 2 / 3; gap: 1px; }
+  body:has(#play:not([hidden])) .brand strong { font-size: clamp(20px,1.8vw,26px); }
+  body:has(#play:not([hidden])) .brand span { font-size: 10px; letter-spacing: 1.3px; }
+  body:has(#play:not([hidden])) .headright { display: contents; }
+  body:has(#play:not([hidden])) .version {
+    grid-area: 1 / 2 / 2 / 4;
+    align-self: start;
+    justify-self: end;
+    letter-spacing: .45px;
+    font-size: 10px;
+  }
+  #saveStatus {
+    grid-area: 1 / 2 / 2 / 4;
+    align-self: end;
+    justify-self: end;
+    font-size: clamp(10px, .9vw, 12px);
+  }
+  body:has(#play:not([hidden])) .headright button { grid-row: 2; padding: 8px 2px; font-size: clamp(12px,1vw,14px); }
+  #storageWarning { grid-area: 2 / 2; font-size: 13px; padding: 8px; }
+  .boardbar { grid-area: 3 / 2; margin: 9px 0; gap: 5px; }
+  .boardtools button { padding: 7px 9px; }
+  .sidebar { grid-area: 4 / 2; }
+  body:has(#play:not([hidden])) footer {
+    grid-area: 5 / 2;
+    padding: 12px 0 0;
+    margin-top: 12px;
+  }
+  body:has(#play:not([hidden])) footer span { display: none; }
+  body:has(#play:not([hidden])) footer button { flex: auto; padding: 8px 4px; }
+}
+@media (max-width: 850px) {
+  .play { gap: 8px; }
+  .boardbar { margin: 0; }
+  .headright .version { font-size: 10px; letter-spacing: .5px; }
+  .headright { gap: 5px; }
+  body:has(#play:not([hidden])) main { padding: 6px; }
+}
+@media (max-width: 540px) {
+  .headright .version { flex-basis: 100%; }
+  #round { font-size: 12px; }
+  .boardtools { gap: 4px; }
+  .boardtools button { padding-inline: 5px; }
+  footer { padding-inline: 10px; }
+}
+@media (max-width: 430px) {
+  .missing { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 851px) and (max-height: 820px) {
+  body:has(#setup:not([hidden])) header { padding-block: 9px; }
+  .setup { margin-top: 0; align-items: start; }
+  .intro { padding-top: clamp(8px, calc(50vh - 350px), 56px); }
+  h1 { font-size: clamp(36px, 4vw, 56px); }
 }
